@@ -501,7 +501,7 @@ just lint                # Run golangci-lint in container
 # Optional local Prometheus + Grafana (compose profile "observability")
 dde project:observability:up
 
-# Production image is built by CI on release (GoReleaser + release.yml)
+# Production image is built by CI on release (GoReleaser + tag.yml)
 
 # Kubernetes deployment (host, direct tooling)
 helm install tsmetrics deploy/helm
