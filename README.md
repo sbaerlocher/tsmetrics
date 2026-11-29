@@ -739,7 +739,7 @@ The project uses three workflows:
 | ---------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
 | [`pull-request.yml`](.github/workflows/pull-request.yml)         | `pull_request` against `main`              | Go lint, tests, security scans, Helm chart validation   |
 | [`tag.yml`](.github/workflows/tag.yml)                           | `push` of a `v*` tag                       | GoReleaser binaries, multi-platform image, Helm chart   |
-| [`nightly-security.yml`](.github/workflows/nightly-security.yml) | `cron: "0 2 * * *"` (daily), manual        | CodeQL, dependency and license scan, secret detection   |
+| [`nightly-security.yml`](.github/workflows/nightly-security.yml) | `cron: "0 2 * * *"` (daily), manual        | CodeQL, dependency/license/secret scans, image scan     |
 
 Pushes to `main` do not trigger a workflow.
 
@@ -755,19 +755,17 @@ Pushes to `main` do not trigger a workflow.
 
 - **Multi-Platform Builds**: Linux AMD64/ARM64 using Docker Buildx
 - **Registry Push**: Automatic push to `ghcr.io/sbaerlocher/tsmetrics`
-- **Container Security**: Trivy vulnerability scanning
 
 #### 3. Release Automation
 
-- **GoReleaser**: Multi-platform binary builds (Linux, macOS, Windows)
+- **GoReleaser**: Binary builds for Linux and macOS
 - **Checksums**: SHA256 checksums for all release artifacts
 - **GitHub Releases**: Automated release creation with changelogs
-- **Container Tags**: Semantic versioning with `latest`, `vX.Y.Z`, and `vX.Y` tags
+- **Container Tags**: Semantic versioning with `latest`, `X.Y.Z`, `X.Y`, and `X` tags (no `v` prefix)
 
 #### 4. Deployment Validation
 
 - **Helm Linting**: Chart validation with `helm lint`
-- **Kustomize Testing**: Kubernetes manifest validation
 - **Template Rendering**: Helm template generation testing
 
 ### Container Registry
@@ -779,12 +777,12 @@ All container images are available from GitHub Container Registry:
 docker pull ghcr.io/sbaerlocher/tsmetrics:latest
 
 # Specific version
-docker pull ghcr.io/sbaerlocher/tsmetrics:v1.0.0
+docker pull ghcr.io/sbaerlocher/tsmetrics:1.0.0
 ```
 
 ### Release Process
 
-Releases are fully automated through GoReleaser:
+Releases are fully automated through `tag.yml`:
 
 1. **Tag Creation**: Push a version tag (e.g., `v1.0.0`)
 
@@ -794,7 +792,7 @@ Releases are fully automated through GoReleaser:
    ```
 
 2. **Automatic Build**: Pipeline creates:
-   - Multi-platform binaries (Linux/macOS/Windows, AMD64/ARM64)
+   - Binaries for Linux and macOS (AMD64/ARM64) via GoReleaser
    - Container images with proper tags
    - SHA256 checksums
    - GitHub release with auto-generated changelog
@@ -806,10 +804,9 @@ Releases are fully automated through GoReleaser:
 
 ### Security Features
 
-- **Vulnerability Scanning**: Daily Trivy scans for container vulnerabilities
-- **Dependency Updates**: Automated security updates via Dependabot
+- **Vulnerability Scanning**: Daily container scan of the `:latest` image (`nightly-security.yml`)
+- **Dependency Updates**: Automated updates via Renovate
 - **SAST Analysis**: CodeQL static analysis for Go code
-- **Supply Chain Security**: SLSA-compliant builds with provenance attestation
 - **Secrets Management**: No hardcoded secrets, environment-based configuration
 
 ### Local Pipeline Testing
@@ -974,7 +971,7 @@ dde project:observability:down
 | `just build` | `go build` with `-ldflags` from git describe    |
 | `just lint`  | `golangci-lint run` inside the container        |
 
-Production Docker images are built by CI on release (GoReleaser + `tag.yml`), not via just.
+Production Docker images are built by CI on release (`tag.yml`, Docker Buildx), not via just.
 
 dde project plugins ([.dde/plugins/](.dde/plugins/), auto-registered):
 
