@@ -697,7 +697,7 @@ entry instead.
 
 ```bash
 # Build and Test (CI/CD Pipeline Tasks)
-just build                    # Build binary with GoReleaser
+just build                    # Build binary with version ldflags
 just test                     # Run test suite
 just lint                     # Run Go linting (golangci-lint)
 
@@ -733,28 +733,15 @@ automated releases, and security scanning.
 
 ### Pipeline Overview
 
-The project uses a single, consolidated workflow (`.github/workflows/main.yml`) that handles:
+The project uses three workflows:
 
-- **Continuous Integration**: Automated testing, linting, and security scanning
-- **Container Registry**: Multi-platform Docker builds with automatic pushes to GitHub Container Registry
-- **Automated Releases**: GoReleaser-powered releases with multi-platform binaries and checksums
-- **Security**: Vulnerability scanning with Trivy and dependency security checks
-- **Quality Assurance**: Go linting, container structure tests, and Helm chart validation
+| Workflow                                                         | Trigger                                    | Jobs                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------ | ------------------------------------------------------- |
+| [`pull-request.yml`](.github/workflows/pull-request.yml)         | `pull_request` against `main`              | Go lint, tests, security scans, Helm chart validation   |
+| [`tag.yml`](.github/workflows/tag.yml)                           | `push` of a `v*` tag                       | GoReleaser binaries, multi-platform image, Helm chart   |
+| [`nightly-security.yml`](.github/workflows/nightly-security.yml) | `cron: "0 2 * * *"` (daily), manual        | CodeQL, dependency/license/secret scans, image scan     |
 
-### Workflow Triggers
-
-```yaml
-# Automatic triggers
-on:
-  push:
-    branches: [main] # CI on main branch commits
-    tags: ["v*"] # Releases on version tags
-  pull_request:
-    branches: [main] # CI on pull requests
-  schedule:
-    - cron: "0 6 * * 1" # Weekly security scans (Mondays 6 AM UTC)
-  workflow_dispatch: # Manual trigger support
-```
+Pushes to `main` do not trigger a workflow.
 
 ### Pipeline Stages
 
@@ -768,20 +755,17 @@ on:
 
 - **Multi-Platform Builds**: Linux AMD64/ARM64 using Docker Buildx
 - **Registry Push**: Automatic push to `ghcr.io/sbaerlocher/tsmetrics`
-- **Container Security**: Trivy vulnerability scanning
-- **Structure Testing**: Container structure validation with Google's container-structure-test
 
 #### 3. Release Automation
 
-- **GoReleaser**: Multi-platform binary builds (Linux, macOS, Windows)
+- **GoReleaser**: Binary builds for Linux and macOS
 - **Checksums**: SHA256 checksums for all release artifacts
 - **GitHub Releases**: Automated release creation with changelogs
-- **Container Tags**: Semantic versioning with `latest`, `vX.Y.Z`, and `vX.Y` tags
+- **Container Tags**: Semantic versioning with `latest`, `X.Y.Z`, `X.Y`, and `X` tags (no `v` prefix)
 
 #### 4. Deployment Validation
 
 - **Helm Linting**: Chart validation with `helm lint`
-- **Kustomize Testing**: Kubernetes manifest validation
 - **Template Rendering**: Helm template generation testing
 
 ### Container Registry
@@ -793,15 +777,12 @@ All container images are available from GitHub Container Registry:
 docker pull ghcr.io/sbaerlocher/tsmetrics:latest
 
 # Specific version
-docker pull ghcr.io/sbaerlocher/tsmetrics:v1.0.0
-
-# Development builds (from main branch)
-docker pull ghcr.io/sbaerlocher/tsmetrics:main
+docker pull ghcr.io/sbaerlocher/tsmetrics:1.0.0
 ```
 
 ### Release Process
 
-Releases are fully automated through GoReleaser:
+Releases are fully automated through `tag.yml`:
 
 1. **Tag Creation**: Push a version tag (e.g., `v1.0.0`)
 
@@ -811,7 +792,7 @@ Releases are fully automated through GoReleaser:
    ```
 
 2. **Automatic Build**: Pipeline creates:
-   - Multi-platform binaries (Linux/macOS/Windows, AMD64/ARM64)
+   - Binaries for Linux and macOS (AMD64/ARM64) via GoReleaser
    - Container images with proper tags
    - SHA256 checksums
    - GitHub release with auto-generated changelog
@@ -823,10 +804,9 @@ Releases are fully automated through GoReleaser:
 
 ### Security Features
 
-- **Vulnerability Scanning**: Daily Trivy scans for container vulnerabilities
-- **Dependency Updates**: Automated security updates via Dependabot
+- **Vulnerability Scanning**: Daily container scan of the `:latest` image (`nightly-security.yml`)
+- **Dependency Updates**: Automated updates via Renovate
 - **SAST Analysis**: CodeQL static analysis for Go code
-- **Supply Chain Security**: SLSA-compliant builds with provenance attestation
 - **Secrets Management**: No hardcoded secrets, environment-based configuration
 
 ### Local Pipeline Testing
@@ -843,7 +823,7 @@ goreleaser build --snapshot --clean
 # Test container build
 docker build -t tsmetrics:test .
 
-# Test container structure
+# Test container structure (local only, not run in CI)
 container-structure-test test --image tsmetrics:test --config tests/structure/container-test.yml
 
 # Test Helm chart
@@ -991,7 +971,7 @@ dde project:observability:down
 | `just build` | `go build` with `-ldflags` from git describe    |
 | `just lint`  | `golangci-lint run` inside the container        |
 
-Production Docker images are built by CI on release (GoReleaser + `release.yml`), not via just.
+Production Docker images are built by CI on release (`tag.yml`, Docker Buildx), not via just.
 
 dde project plugins ([.dde/plugins/](.dde/plugins/), auto-registered):
 
