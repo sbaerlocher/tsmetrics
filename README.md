@@ -823,9 +823,6 @@ goreleaser build --snapshot --clean
 # Test container build
 docker build -t tsmetrics:test .
 
-# Test container structure (local only, not run in CI)
-container-structure-test test --image tsmetrics:test --config tests/structure/container-test.yml
-
 # Test Helm chart
 helm lint deploy/helm
 helm template tsmetrics deploy/helm
@@ -1475,7 +1472,6 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full guide. Quick start below.
 - Use conventional commit messages (`feat:`, `fix:`, `docs:`, etc.)
 - Ensure code passes all linters and security scans
 - Test changes locally with `goreleaser build --snapshot`
-- Validate container changes with structure tests
 
 ### Testing
 
