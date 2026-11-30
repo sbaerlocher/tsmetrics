@@ -1472,7 +1472,6 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the full guide. Quick start below.
 - Use conventional commit messages (`feat:`, `fix:`, `docs:`, etc.)
 - Ensure code passes all linters and security scans
 - Test changes locally with `goreleaser build --snapshot`
-- Validate container changes with structure tests
 
 ### Testing
 
