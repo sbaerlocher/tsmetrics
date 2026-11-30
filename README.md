@@ -823,9 +823,6 @@ goreleaser build --snapshot --clean
 # Test container build
 docker build -t tsmetrics:test .
 
-# Test container structure (local only, not run in CI)
-container-structure-test test --image tsmetrics:test --config tests/structure/container-test.yml
-
 # Test Helm chart
 helm lint deploy/helm
 helm template tsmetrics deploy/helm
