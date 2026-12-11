@@ -1,0 +1,18 @@
+name: Pull Request Review
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, ready_for_review, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: read
+  id-token: write
+
+jobs:
+  code-review:
+    name: Claude Code Review
+    uses: sbaerlocher/.github/.github/workflows/ai-claude-review.yml@2026-12-11
+    secrets: inherit
