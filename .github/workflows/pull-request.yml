@@ -49,32 +49,32 @@ jobs:
       enable-docs-check: false
       concurrency-suffix: gitops
 
-  secret-scan:
-    name: Secret Detection Scan
-    uses: sbaerlocher/.github/.github/workflows/security-secrets.yml@2026-12-07
-    with:
-      enable-gitleaks: true
-      enable-trufflehog: true
-      enable-pattern-detection: true
-      concurrency-suffix: 'pr-secret-scan'
-
-  status:
+  # Single required check: runs the secret scan itself and fails when a job in
+  # `needs` failed or was cancelled. Every job except the Claude review belongs
+  # in `needs`. `always()` on the steps too, or a cancelled run reports green.
+  all-checks:
     name: All Checks Passed
-    runs-on: ubuntu-latest
-    needs: [go-ci, helm-test]
     if: always()
+    needs:
+      - go-ci
+      - helm-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - name: Check results
-        env:
-          GO_CI_RESULT: ${{ needs.go-ci.result }}
-          HELM_TEST_RESULT: ${{ needs.helm-test.result }}
-        run: |
-          if [[ "$GO_CI_RESULT" != "success" ]]; then
-            echo "Go CI failed"
-            exit 1
-          fi
-          if [[ "$HELM_TEST_RESULT" != "success" ]]; then
-            echo "Helm test failed"
-            exit 1
-          fi
-          echo "All checks passed"
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Secret scan
+        if: always()
+        uses: sbaerlocher/.github/.github/actions/secret-scan@2026-12-11
+
+      - name: Evaluate needs
+        if: always()
+        uses: sbaerlocher/.github/.github/actions/needs-gate@2026-12-11
+        with:
+          needs: ${{ toJSON(needs) }}
