@@ -19,7 +19,7 @@ ENV PORT=9100 \
     CGO_ENABLED=0
 
 # renovate: datasource=go depName=github.com/air-verse/air
-RUN go install github.com/air-verse/air@v1.67.5
+RUN go install github.com/air-verse/air@v1.67.7
 
 # renovate: datasource=go depName=github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 RUN go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
