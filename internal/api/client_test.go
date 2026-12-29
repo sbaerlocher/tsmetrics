@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ const (
 	keyAdvertisedRoutes = "advertisedRoutes"
 	keyEnabledRoutes    = "enabledRoutes"
 	testSubnet          = "192.168.1.0/24"
+	testDeviceIP        = "100.64.0.1"
 	tagGateway          = "tag:gateway"
 	exporterName        = "exporter"
 	testUserEmail       = "test@example.com"
@@ -93,6 +95,7 @@ func TestClientFetchDevices(t *testing.T) {
 			ID:         "device1",
 			Name:       "test-device-1",
 			Host:       "example.com",
+			Addresses:  []string{testDeviceIP},
 			Online:     true,
 			Authorized: true,
 		},
@@ -153,6 +156,10 @@ func TestClientFetchDevices(t *testing.T) {
 
 	if devices[0].ID != "device1" {
 		t.Errorf("Expected first device ID 'device1', got %s", devices[0].ID)
+	}
+
+	if !slices.Equal(devices[0].Addresses, []string{testDeviceIP}) {
+		t.Errorf("Expected first device addresses [100.64.0.1], got %v", devices[0].Addresses)
 	}
 
 	if devices[1].Name != "test-device-2" {
@@ -321,7 +328,7 @@ func TestClientExitNodeDetection(t *testing.T) {
 			"id":         "exit-node-device",
 			"name":       "exit-node.example.com",
 			"hostname":   "exit-node",
-			"addresses":  []string{"100.64.0.1"},
+			"addresses":  []string{testDeviceIP},
 			"tags":       []string{tagGateway},
 			"authorized": true,
 			"lastSeen":   time.Now().Add(-5 * time.Minute).Format(time.RFC3339),

@@ -13,6 +13,7 @@ type Device struct {
 	NodeID                    string              `json:"nodeId"`
 	Name                      types.DeviceName    `json:"name"`
 	Host                      string              `json:"host"`
+	Addresses                 []string            `json:"addresses"`
 	Tags                      []types.TagName     `json:"tags"`
 	Online                    bool                `json:"online"`
 	Authorized                bool                `json:"authorized"`

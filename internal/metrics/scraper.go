@@ -244,11 +244,18 @@ func scrapeClient(ctx context.Context, dev device.Device, client *http.Client, c
 	return parseMetricsResponse(dev, io.LimitReader(resp.Body, 10*1024*1024))
 }
 
-// scrapeHost returns the host used for client-metrics requests. The FQDN from
-// dev.Name (MagicDNS) is preferred because tsnet's resolver has no search
-// domain — a short OS-reported dev.Host fails to resolve there and causes
-// scrape timeouts. dev.Host is only used as a last resort.
+// scrapeHost returns the host used for client-metrics requests. A Tailscale IP
+// is preferred because tailscaled redirects requests with any other Host header
+// to its IP, and checkRedirect refuses redirects. Static TARGET_DEVICES entries
+// have no addresses and use dev.Name. There the FQDN (MagicDNS) matters because
+// tsnet's resolver has no search domain — a short OS-reported dev.Host fails to
+// resolve and causes scrape timeouts, so it is only used as a last resort.
 func scrapeHost(dev device.Device) string {
+	for _, a := range dev.Addresses {
+		if addr, err := netip.ParseAddr(a); err == nil {
+			return addr.String()
+		}
+	}
 	if name := dev.Name.String(); name != "" {
 		return name
 	}

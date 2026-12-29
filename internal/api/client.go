@@ -318,6 +318,7 @@ func (c *Client) convertSingleDevice(d apiDevice) (device.Device, bool) {
 		NodeID:                    d.NodeID,
 		Name:                      deviceName,
 		Host:                      host,
+		Addresses:                 d.Addresses,
 		Tags:                      tags,
 		Online:                    isOnline,
 		Authorized:                d.Authorized,

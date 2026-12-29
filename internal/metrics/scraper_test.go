@@ -9,12 +9,19 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/sbaerlocher/tsmetrics/internal/config"
+	"github.com/sbaerlocher/tsmetrics/internal/types"
+	"github.com/sbaerlocher/tsmetrics/pkg/device"
 )
 
 const (
 	msgForbiddenRange = "forbidden range"
 	msgNotPermitted   = "not a permitted scrape target"
 	shortHost         = "device"
+	testDeviceIP      = "100.64.0.1"
+	testDeviceIPv6    = "fd7a:115c:a1e0::1"
+	testDeviceFQDN    = "device.tail1234.ts.net"
 )
 
 func TestValidateDeviceMetricsURL(t *testing.T) {
@@ -141,6 +148,41 @@ func TestScrapeClientSSRFGuards(t *testing.T) {
 	}
 	if (&TsnetHTTPClientProvider{}).GetClient().CheckRedirect == nil {
 		t.Fatal("tsnet client: CheckRedirect not wired")
+	}
+}
+
+// tailscaled serves /metrics only for requests addressed to the device's own
+// Tailscale IP and redirects every other Host header there. The scraper refuses
+// redirects, so it has to address the device by IP in the first place.
+func TestScrapeClientAddressesDeviceByIP(t *testing.T) {
+	const deviceAddr = testDeviceIP + ":5252"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Host != deviceAddr {
+			http.Redirect(w, r, "//"+deviceAddr+"/metrics", http.StatusMovedPermanently)
+			return
+		}
+		_, _ = w.Write([]byte("tailscaled_health_messages{type=\"warning\"} 0\n"))
+	}))
+	defer srv.Close()
+
+	client := &http.Client{
+		CheckRedirect: checkRedirect,
+		Transport: &http.Transport{
+			DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
+				return (&net.Dialer{}).DialContext(ctx, network, srv.Listener.Addr().String())
+			},
+		},
+	}
+	defer client.CloseIdleConnections()
+
+	name, err := types.NewDeviceName(testDeviceFQDN)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dev := device.Device{Name: name, Host: shortHost, Addresses: []string{testDeviceIP, testDeviceIPv6}}
+
+	if err := scrapeClient(context.Background(), dev, client, config.Config{ClientMetricsPort: "5252"}); err != nil {
+		t.Fatalf("scrapeClient() error = %v", err)
 	}
 }
 

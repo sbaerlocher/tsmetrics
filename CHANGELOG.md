@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Client metrics (`tailscaled_*`) are scraped again. Since 1.3.3 every scrape
+  failed with `forbidden_target`, because `tailscaled` redirects requests made to
+  a device name and the exporter refuses redirects. Devices from the Tailscale
+  API are now addressed by their Tailscale IP. A static `TARGET_DEVICES` list
+  without API credentials has no addresses, so list Tailscale IPs there.
+
 ## [2.0.0] - 2026-12-29
 
 ### Security

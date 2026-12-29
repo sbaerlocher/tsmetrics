@@ -254,6 +254,8 @@ TARGET_DEVICES=gateway-1,gateway-2,server-3
 
 `.env.example` sets `TARGET_DEVICES` to placeholder hostnames. Replace or clear it: with API
 credentials, names that match no device leave tsmetrics with zero devices and no error.
+Without API credentials, list Tailscale IPs to scrape real devices: `tailscaled` redirects
+requests made to a device name, and tsmetrics does not follow redirects.
 
 ### Environment Variables Reference
 
