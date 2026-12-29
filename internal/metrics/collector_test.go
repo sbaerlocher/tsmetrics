@@ -163,6 +163,8 @@ func TestScrapeHost(t *testing.T) {
 	}{
 		{"Tailscale IP preferred over names", testDeviceFQDN, shortHost, []string{testDeviceIP, testDeviceIPv6}, testDeviceIP},
 		{"IPv6-only device", testDeviceFQDN, shortHost, []string{testDeviceIPv6}, testDeviceIPv6},
+		{"non-Tailscale and zoned addresses skipped", testDeviceFQDN, shortHost, []string{"10.1.2.3", "127.0.0.1", testDeviceIPv6 + "%eth0", testDeviceIP}, testDeviceIP},
+		{"name used when no address is a Tailscale IP", testDeviceFQDN, shortHost, []string{"10.1.2.3"}, testDeviceFQDN},
 		{"unparsable address skipped", testDeviceFQDN, shortHost, []string{"not-an-ip"}, testDeviceFQDN},
 		{"FQDN preferred without addresses", testDeviceFQDN, shortHost, nil, testDeviceFQDN},
 		{"falls back to Host when Name empty", "", shortHost, nil, shortHost},

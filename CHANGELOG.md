@@ -13,7 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failed with `forbidden_target`, because `tailscaled` redirects requests made to
   a device name and the exporter refuses redirects. Devices from the Tailscale
   API are now addressed by their Tailscale IP. A static `TARGET_DEVICES` list
-  without API credentials has no addresses, so list Tailscale IPs there.
+  without API credentials has no addresses, so list Tailscale IPv4 addresses
+  there.
 
 ## [2.0.0] - 2026-12-29
 

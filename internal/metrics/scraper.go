@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	"tailscale.com/net/tsaddr"
 	"tailscale.com/tsnet"
 
 	"github.com/sbaerlocher/tsmetrics/internal/config"
@@ -252,7 +253,7 @@ func scrapeClient(ctx context.Context, dev device.Device, client *http.Client, c
 // resolve and causes scrape timeouts, so it is only used as a last resort.
 func scrapeHost(dev device.Device) string {
 	for _, a := range dev.Addresses {
-		if addr, err := netip.ParseAddr(a); err == nil {
+		if addr, err := netip.ParseAddr(a); err == nil && addr.Zone() == "" && tsaddr.IsTailscaleIP(addr) {
 			return addr.String()
 		}
 	}
