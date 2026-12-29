@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-29
+
+### Security
+
+- `golang.org/x/net` 0.62.0 -> 0.64.0, which fixes CVE-2026-97044 /
+  GO-2026-7051 (excessive CPU use when converting long Unicode hostnames) and
+  CVE-2026-97047 / GO-2026-7052 (excessive CPU use in `ReverseProxy` with many
+  trailers). The module comes in transitively via `tailscale.com`.
+- Go toolchain 1.27.3 -> 1.27.5, which includes security fixes to `net/http`,
+  `encoding/json`, `mime/multipart` and other standard library packages.
+  `go.mod` requires 1.27.5, so the release binary is built with these fixes.
+- `golang.org/x/crypto` 0.58.0 -> 0.60.0. Version 0.59.0 clears GO-2026-5932,
+  the advisory for the unmaintained `openpgp` package.
+
 ### Added
 
 - `SCRAPE_TAG` (Helm: `config.scrapeTag`) accepts several comma-separated tags.
@@ -14,20 +28,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   as before. A value with only spaces or commas now falls back to `exporter`.
   Before, a blank value turned the filter off and scraped every device.
 
+### Changed
+
+- `tailscale.com` 1.104.5 -> 1.106.8, `golang.org/x/oauth2` 0.37.0 -> 0.38.0,
+  plus transitive `golang.org/x` updates.
+- Release image builder stage `alpine` 3.24 -> 3.25, refreshed
+  `golang:1.27-alpine` digest, golangci-lint 2.15.0 -> 2.16.0, air 1.67.4 ->
+  1.68.0.
+- Local observability stack: `prom/prometheus` 3.16.0 -> 3.17.0, refreshed
+  `grafana/grafana:13.0` digest.
+
 ### Removed
 
-- `tsmetrics_performance_*` metrics. The performance monitor was never started
-  in production, so its registered gauges reported `0`. Use the Go collector's
-  `go_goroutines` and `go_memstats_*` metrics instead.
-- `tsmetrics_memory_usage_bytes` and `tsmetrics_goroutines_total`. Nothing ever
-  set them, so every scrape reported `0`. Use the Go collector's
-  `go_memstats_heap_alloc_bytes` and `go_goroutines` instead.
-- `tsmetrics_cache_hit_ratio`, `tsmetrics_cache_size_devices`,
+Remove queries, alerts and dashboard panels that use the metrics marked as
+breaking before you upgrade.
+
+- **Breaking:** `tsmetrics_performance_*` metrics. The performance monitor was
+  never started in production, so its registered gauges reported `0`. Use the
+  Go collector's `go_goroutines` and `go_memstats_*` metrics instead.
+- **Breaking:** `tsmetrics_memory_usage_bytes` and
+  `tsmetrics_goroutines_total`. Nothing ever set them, so every scrape
+  reported `0`. Use the Go collector's `go_memstats_heap_alloc_bytes` and
+  `go_goroutines` instead.
+- **Breaking:** `tsmetrics_cache_hit_ratio`, `tsmetrics_cache_size_devices`,
   `tsmetrics_api_calls_saved_total` and
   `tsmetrics_cache_operation_duration_seconds`, together with the unused device
   cache behind them. The exporter never built a cache, so the gauges reported
-  `0` and the counter and histogram never moved. The "Cache Efficiency" and
-  "API Optimization" panels are gone from the bundled Grafana dashboard.
+  `0` and the counter and histogram never moved. There is no replacement. The
+  "Cache Efficiency" and "API Optimization" panels are gone from the bundled
+  Grafana dashboard.
+- `tsmetrics_retry_attempts_total` and `tsmetrics_api_call_duration_seconds`.
+  Both were registered but never recorded a value, so they never exported a
+  series.
 
 ### Fixed
 
@@ -95,6 +127,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `tsmetrics-dev` instead of `default`, so the Role's unscoped Secret `create`
   stays out of a shared namespace. Create `tsmetrics-secrets` in
   `tsmetrics-dev` and remove the old resources from `default`.
+- The ServiceMonitor of the Kustomize production overlay now lands in the
+  `tsmetrics` namespace. Before, it had no namespace and ended up in the one of
+  the current `kubectl` context, so the Prometheus Operator never matched the
+  service.
+- The production image contains `/tmp/tsnet-tsmetrics`, owned by the nonroot
+  user. Before, a fresh named volume mounted there belonged to root, and tsnet
+  could not write its state.
 
 ## [1.3.3] - 2026-11-06
 
@@ -589,7 +628,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kustomize overlays for environment-specific configurations
 - Comprehensive health checks and monitoring endpoints
 
-[Unreleased]: https://github.com/sbaerlocher/tsmetrics/compare/v1.3.3...HEAD
+[Unreleased]: https://github.com/sbaerlocher/tsmetrics/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/sbaerlocher/tsmetrics/compare/v1.3.3...v2.0.0
 [1.3.3]: https://github.com/sbaerlocher/tsmetrics/compare/v1.3.2...v1.3.3
 [1.3.2]: https://github.com/sbaerlocher/tsmetrics/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/sbaerlocher/tsmetrics/compare/v1.3.0...v1.3.1
