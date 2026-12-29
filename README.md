@@ -223,7 +223,7 @@ LOG_FORMAT=text
 #### Security
 
 ```bash
-# Only scrape devices carrying this tag
+# Only scrape devices carrying at least one of these tags (comma-separated)
 SCRAPE_TAG=exporter
 
 # Custom metrics port for devices
@@ -281,7 +281,7 @@ Required for API discovery only. Mock mode with a static `TARGET_DEVICES` list n
 | `TSNET_TAGS`           | -                      | Comma-separated device tags                                           |
 | `TS_AUTHKEY`           | -                      | Auth key for automatic registration                                   |
 | `TARGET_DEVICES`       | -                      | Device names/IDs/hosts; API filter, or static list without API        |
-| `SCRAPE_TAG`           | `exporter`             | Only scrape devices carrying this tag                                 |
+| `SCRAPE_TAG`           | `exporter`             | Comma-separated tags; scrape devices carrying at least one of them    |
 | `LOG_LEVEL`            | `info`                 | Logging level                                                         |
 | `LOG_FORMAT`           | `text`                 | Log format (`text` or `json`)                                         |
 | `METRICS_TOKEN`        | -                      | Bearer token for `/metrics` and `/debug`; startup fails on weak token |
@@ -1338,9 +1338,10 @@ curl http://localhost:9100/debug
 # Only monitor specific devices (exact name, ID or host; case-insensitive, no wildcards)
 export TARGET_DEVICES="gateway-1,router-1"
 
-# Only scrape client metrics from devices carrying this tag (default: exporter).
+# Only scrape client metrics from devices carrying at least one of these
+# comma-separated tags (default: exporter).
 # Applies to API discovery; static TARGET_DEVICES entries (no API) always carry "exporter".
-export SCRAPE_TAG="production"
+export SCRAPE_TAG="production,staging"
 ```
 
 ### Integration Examples

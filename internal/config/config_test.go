@@ -2,6 +2,7 @@ package config
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +11,7 @@ import (
 const (
 	logLevelInfo  = "info"
 	logFormatText = "text"
+	tagExporter   = "exporter"
 )
 
 func TestConfigLoad(t *testing.T) {
@@ -61,12 +63,27 @@ func TestConfigLoad(t *testing.T) {
 		t.Errorf("Expected LogFormat 'json', got %s", cfg.LogFormat)
 	}
 
-	if len(cfg.TsnetOwnTags) != 2 || cfg.TsnetOwnTags[0] != "exporter" || cfg.TsnetOwnTags[1] != "monitoring" {
+	if len(cfg.TsnetOwnTags) != 2 || cfg.TsnetOwnTags[0] != tagExporter || cfg.TsnetOwnTags[1] != "monitoring" {
 		t.Errorf("Expected TsnetOwnTags ['exporter', 'monitoring'], got %v", cfg.TsnetOwnTags)
 	}
 
-	if cfg.TsnetScrapeTag != "production" {
-		t.Errorf("Expected TsnetScrapeTag 'production', got %s", cfg.TsnetScrapeTag)
+	if !slices.Equal(cfg.TsnetScrapeTags, []string{"production"}) {
+		t.Errorf("Expected TsnetScrapeTags ['production'], got %v", cfg.TsnetScrapeTags)
+	}
+}
+
+func TestScrapeTags(t *testing.T) {
+	for value, want := range map[string]string{
+		"":                 tagExporter,
+		" , ,":             tagExporter,
+		" tag-a ":          "tag-a",
+		"tag-a, tag-b":     "tag-a,tag-b",
+		",tag-a, ,tag-b, ": "tag-a,tag-b",
+	} {
+		t.Setenv("SCRAPE_TAG", value)
+		if got := strings.Join(Load().TsnetScrapeTags, ","); got != want {
+			t.Errorf("SCRAPE_TAG=%q: got %q, want %q", value, got, want)
+		}
 	}
 }
 

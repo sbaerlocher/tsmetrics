@@ -136,7 +136,7 @@ func main() {
 		fmt.Printf("  USE_TSNET             Use tsnet for networking (default: false)\n")
 		fmt.Printf("  TSNET_HOSTNAME        Hostname for tsnet (required when USE_TSNET=true)\n")
 		fmt.Printf("  TSNET_TAGS            Comma-separated list of tags for this tsnet instance\n")
-		fmt.Printf("  SCRAPE_TAG            Tag filter for devices to scrape (default: exporter)\n")
+		fmt.Printf("  SCRAPE_TAG            Comma-separated tags; scrape devices carrying any of them (default: exporter)\n")
 		fmt.Printf("\nFor more information, visit: https://github.com/sbaerlocher/tsmetrics\n")
 		os.Exit(0)
 	}
