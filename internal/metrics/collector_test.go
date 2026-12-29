@@ -158,18 +158,25 @@ func TestScrapeHost(t *testing.T) {
 		name     string
 		devName  string
 		devHost  string
+		addrs    []string
 		expected string
 	}{
-		{"FQDN preferred when both set", "device.tail1234.ts.net", shortHost, "device.tail1234.ts.net"},
-		{"falls back to Host when Name empty", "", shortHost, shortHost},
-		{"returns empty when both empty", "", "", ""},
+		{"Tailscale IP preferred over names", testDeviceFQDN, shortHost, []string{testDeviceIP, testDeviceIPv6}, testDeviceIP},
+		{"IPv6-only device", testDeviceFQDN, shortHost, []string{testDeviceIPv6}, testDeviceIPv6},
+		{"non-Tailscale and zoned addresses skipped", testDeviceFQDN, shortHost, []string{"10.1.2.3", "127.0.0.1", testDeviceIPv6 + "%eth0", testDeviceIP}, testDeviceIP},
+		{"name used when no address is a Tailscale IP", testDeviceFQDN, shortHost, []string{"10.1.2.3"}, testDeviceFQDN},
+		{"unparsable address skipped", testDeviceFQDN, shortHost, []string{"not-an-ip"}, testDeviceFQDN},
+		{"FQDN preferred without addresses", testDeviceFQDN, shortHost, nil, testDeviceFQDN},
+		{"falls back to Host when Name empty", "", shortHost, nil, shortHost},
+		{"returns empty when all empty", "", "", nil, ""},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dev := device.Device{
-				Name: types.DeviceName(tt.devName),
-				Host: tt.devHost,
+				Name:      types.DeviceName(tt.devName),
+				Host:      tt.devHost,
+				Addresses: tt.addrs,
 			}
 			got := scrapeHost(dev)
 			if got != tt.expected {
