@@ -41,7 +41,7 @@ config:
   port: 9100
   logLevel: "info"
   logFormat: "text"
-  scrapeTag: "exporter"
+  scrapeTag: "exporter"  # Comma-separated; scrapes devices carrying at least one of these tags
 
   # Performance settings
   clientMetricsTimeout: "10s"

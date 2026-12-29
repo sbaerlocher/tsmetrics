@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -79,6 +81,51 @@ func TestHasTag(t *testing.T) {
 
 	if hasTag(device, "nonexistent") {
 		t.Error("Expected device to not have 'nonexistent' tag")
+	}
+}
+
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+func (f roundTripFunc) GetClient() *http.Client                           { return &http.Client{Transport: f} }
+
+func TestScrapeClientMetricsTagFilter(t *testing.T) {
+	previous := httpClientProvider
+	t.Cleanup(func() { SetHTTPClientProvider(previous) })
+
+	var devices []device.Device
+	for name, tag := range map[string]types.TagName{"filter-a": "production", "filter-b": "staging", "filter-c": "other", "filter-d": ""} {
+		d := testDevice(t, name, name)
+		if tag != "" {
+			d.Tags = []types.TagName{tag}
+		}
+		devices = append(devices, d)
+	}
+
+	for _, tt := range []struct {
+		tags, want string
+	}{
+		{"production", "filter-a"},
+		{"production,staging", "filter-a,filter-b"},
+		{"nonexistent,staging", "filter-b"},
+		{"nonexistent", ""},
+	} {
+		var mu sync.Mutex
+		var got []string
+		SetHTTPClientProvider(roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			got = append(got, r.URL.Hostname())
+			return &http.Response{StatusCode: http.StatusOK, Body: http.NoBody, Request: r}, nil
+		}))
+		cfg := config.Config{TsnetScrapeTags: strings.Split(tt.tags, ","), MaxConcurrentScrapes: 2, ClientMetricsPort: "5252"}
+		if err := ScrapeClientMetrics(context.Background(), devices, cfg); err != nil {
+			t.Fatalf("tags %q: %v", tt.tags, err)
+		}
+		slices.Sort(got)
+		if strings.Join(got, ",") != tt.want {
+			t.Errorf("tags %q: scraped %q, want %q", tt.tags, got, tt.want)
+		}
 	}
 }
 

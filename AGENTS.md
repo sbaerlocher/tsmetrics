@@ -189,7 +189,7 @@ use `git add -f cmd/tsmetrics/main.go` for already-tracked files.
 - `TSNET_STATE_SECRET` — Kubernetes Secret for tsnet state (`kube:` store); overrides `TSNET_STATE_DIR`
   (optional; needs RBAC on Secrets — Helm `serviceaccount.yaml` / Kustomize `role.yaml`)
 - `TSNET_TAGS` — Comma-separated tags for tsnet device
-- `SCRAPE_TAG` — Only scrape devices carrying this tag (default: exporter)
+- `SCRAPE_TAG` — Comma-separated tags; only scrape devices carrying at least one of them (default: exporter)
 
 ### Scraping Configuration
 

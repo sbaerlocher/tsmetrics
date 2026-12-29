@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -132,8 +133,8 @@ func SetHTTPClientProvider(provider HTTPClientProvider) {
 // The provided context is propagated to each per-device HTTP request so that a
 // parent shutdown cancels in-flight scrapes promptly.
 func ScrapeClientMetrics(ctx context.Context, devices []device.Device, cfg config.Config) error {
-	if cfg.TsnetScrapeTag != "" {
-		slog.Info("scraping devices with tag filter", "requiredTag", cfg.TsnetScrapeTag)
+	if len(cfg.TsnetScrapeTags) > 0 {
+		slog.Info("scraping devices with tag filter", "anyOfTags", cfg.TsnetScrapeTags)
 	} else {
 		slog.Info("scraping all devices (no tag filter)")
 	}
@@ -155,8 +156,8 @@ func ScrapeClientMetrics(ctx context.Context, devices []device.Device, cfg confi
 	}
 
 	for _, d := range devices {
-		if cfg.TsnetScrapeTag != "" && !hasTag(d, cfg.TsnetScrapeTag) {
-			slog.Debug("skipping device without required scrape tag", "device", d.Name.String(), "requiredTag", cfg.TsnetScrapeTag, "deviceTags", getDeviceTagsString(d))
+		if len(cfg.TsnetScrapeTags) > 0 && !slices.ContainsFunc(cfg.TsnetScrapeTags, func(tag string) bool { return hasTag(d, tag) }) {
+			slog.Debug("skipping device without any scrape tag", "device", d.Name.String(), "anyOfTags", cfg.TsnetScrapeTags, "deviceTags", getDeviceTagsString(d))
 			continue
 		}
 

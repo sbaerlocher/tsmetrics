@@ -32,7 +32,7 @@ type Config struct {
 	ScrapeInterval       time.Duration
 	MaxConcurrentScrapes int
 	TsnetOwnTags         []string
-	TsnetScrapeTag       string
+	TsnetScrapeTags      []string
 	LogLevel             string
 	LogFormat            string
 	ClientMetricsPort    string
@@ -146,9 +146,14 @@ func (cfg *Config) loadTsnetSettings() {
 		cfg.TsnetOwnTags = parts
 	}
 
-	cfg.TsnetScrapeTag = "exporter"
-	if v := os.Getenv("SCRAPE_TAG"); v != "" {
-		cfg.TsnetScrapeTag = strings.TrimSpace(v)
+	for _, tag := range strings.Split(os.Getenv("SCRAPE_TAG"), ",") {
+		if tag = strings.TrimSpace(tag); tag != "" {
+			cfg.TsnetScrapeTags = append(cfg.TsnetScrapeTags, tag)
+		}
+	}
+	// An empty list would disable the filter and scrape every device.
+	if len(cfg.TsnetScrapeTags) == 0 {
+		cfg.TsnetScrapeTags = []string{"exporter"}
 	}
 }
 

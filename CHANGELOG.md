@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `SCRAPE_TAG` (Helm: `config.scrapeTag`) accepts several comma-separated tags.
+  A device is scraped when it carries at least one of them; a single value works
+  as before. A value with only spaces or commas now falls back to `exporter`.
+  Before, a blank value turned the filter off and scraped every device.
+
 ### Removed
 
 - `tsmetrics_performance_*` metrics. The performance monitor was never started
